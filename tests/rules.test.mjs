@@ -11,6 +11,7 @@ import {
   lastLetter, coversRoot, applyLock, continuationCount,
   canLock, hintWord, scoreFor,
 } from '../game/src/rules.js';
+import { stageShot } from '../game/src/shots.js';
 
 let failures = 0;
 
@@ -217,6 +218,18 @@ function assertEqual(a, b, msg) {
   for (const w of ['chevy', 'siemens', 'bolivia', 'burke']) assert(!WORDS.has(w), 'QA7 removed: ' + w);
   assert(WORDS.has('jack'), 'QA7 jack restored');
   assert(!HINT_PREF.has('stupid') && !HINT_PREF.has('ugly'), 'QA7 HINT_PREF has no insults');
+}
+
+{
+  const play = stageShot('play', 7);
+  assert(play.mode === 'pick' && play.pickWord, 'play shot is in pick mode');
+  const n = c => play.root.includes(c) ? 0 : canLock(play.pickWord, play.used, play.root, c);
+  assert([...play.pickWord].some(c => n(c) > 0), 'play shot has a lockable letter');
+  assert(n(play.pickWord[play.pickIndex]) > 0, 'play shot highlight is lockable');
+  const over = stageShot('over', 7);
+  assert(over.screen === 'over' && over.mode === 'type', 'over shot last word was locked');
+  assert(over.root.length === Math.min(over.chain.length - 1, 4), 'over shot root matches locks');
+  assert(over.chain.length >= 6 && over.best === over.score, 'over shot is a real finished game');
 }
 
 console.log('rules.test.mjs OK (' + failures + ' failure' + (failures === 1 ? '' : 's') + ')');

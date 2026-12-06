@@ -1,4 +1,4 @@
-import { lastLetter } from './rules.js';
+import { lastLetter, canLock } from './rules.js';
 import { CANVAS_W, CANVAS_H, START_SECONDS, MAX_ROOT, SCORE_X, SCORE_Y } from './config.js';
 
 const BG = '#0b1220';
@@ -122,32 +122,39 @@ function title(ctx, state) {
 function help(ctx, state) {
   clear(ctx);
   panel(ctx, 30, 20, 1220, 680, '#101a2e');
-  text(ctx, 'How to play', CANVAS_W / 2, 40, 36, TEAL, 'center', 'top', '800');
-
-  const rules = [
-    '1. Echo: every word must start with the last letter of the previous one.',
-    '   Example: TRAIN → NIGHT (N then N).',
-    '2. Root: after each word you choose one letter to lock into the Root.',
-    '   Locked letters must appear in every later word.',
-    '3. Example: lock G → the next word must contain G.',
-    '4. The Root holds at most 4 letters; the oldest drops when a 5th is added.',
-    '5. Skip / costs 8 s, adds no word, and gives you a new start letter.',
-    '6. A lock that would leave no possible next word is refused.'
+  text(ctx, 'How to play', CANVAS_W / 2, 48, 40, TEAL, 'center', 'top', '800');
+  const cards = [['1 · Echo', 'Next word starts with', 'the last letter'],
+    ['2 · You lock', 'YOU pick the letter locked', 'into the Root'],
+    ['3 · Oldest drops', 'The Root holds 4 letters;', 'the oldest falls off']];
+  cards.forEach((c, i) => {
+    const x = 70 + i * 390;
+    panel(ctx, x, 110, 360, 130, '#0f1a30');
+    text(ctx, c[0], x + 180, 128, 26, GOLD, 'center', 'top', '800');
+    text(ctx, c[1], x + 180, 170, 18, WHITE, 'center', 'top');
+    text(ctx, c[2], x + 180, 196, 18, WHITE, 'center', 'top');
+  });
+  const lines = [
+    'Example: TRAIN → NIGHT (N then N). After NIGHT you might lock G.',
+    'Every later word must contain every letter locked in the Root.',
+    'A lock that would leave no possible next word is refused.',
+    'Skip / costs 8 s, adds no word, and gives a new start letter.',
+    'Hint ? fills a word. Undo Ctrl+Z. F1 opens this help; Esc returns.'
   ];
-  for (let i = 0; i < rules.length; i++) {
-    text(ctx, rules[i], 70, 110 + i * 40, 22, i % 2 ? MUTE : WHITE, 'left', 'top');
-  }
-  text(ctx, 'Controls: type a–z, Backspace, Enter to submit/confirm, Tab to cycle, / skip, ? hint, Ctrl+Z undo, F1 help',
-    70, 540, 16, MUTE, 'left', 'top');
+  for (let i = 0; i < lines.length; i++) text(ctx, lines[i], 70, 270 + i * 42, 22, WHITE, 'left', 'top');
+  text(ctx, 'Type a–z · Backspace · Enter submit/confirm · Tab cycle · / skip · ? hint · Ctrl+Z undo',
+    CANVAS_W / 2, 500, 18, MUTE, 'center', 'top');
   btn(ctx, BUTTONS.back);
 }
 
-function chipRow(ctx, word, cx0, cy, size, highlight) {
+function chipRow(ctx, word, cx0, cy, size, highlight, root, used) {
+  const ok = i => !root.includes(word[i]) && canLock(word, used, root, word[i]) > 0;
+  let hi = highlight;
+  if (!ok(hi)) hi = [...word].findIndex((_, i) => ok(i));
   for (let i = 0; i < word.length; i++) {
     const cx = cx0 + i * (size + 10);
-    const hot = i === highlight;
-    chip(ctx, cx - size / 2, cy - size / 2, size, hot ? GOLD : BTN, hot ? GOLD : TEAL, hot ? 1 : 0.2);
-    text(ctx, word[i].toUpperCase(), cx, cy - size / 2 + 15, 30, hot ? '#000' : TEAL, 'center', 'top', '800');
+    const hot = i === hi, dim = !ok(i);
+    chip(ctx, cx - size / 2, cy - size / 2, size, hot ? GOLD : dim ? '#0f1a30' : BTN, hot ? GOLD : dim ? null : TEAL, hot ? 1 : 0.2);
+    text(ctx, word[i].toUpperCase(), cx, cy - size / 2 + 15, 30, hot ? '#000' : dim ? MUTE : TEAL, 'center', 'top', '800');
   }
 }
 
@@ -164,7 +171,7 @@ function play(ctx, state) {
   text(ctx, 'Time ' + Math.max(0, Math.ceil(state.timeLeft)) + 's', 330, 16, 16, WHITE, 'left', 'top');
   text(ctx, 'Score ' + state.score, 560, 14, 26, WHITE, 'left', 'top', '800');
   text(ctx, 'Best ' + state.best, 720, 18, 20, MUTE, 'left', 'top');
-  text(ctx, 'Chain ' + Math.max(0, state.chain.length - 1), 880, 18, 20, MUTE, 'left', 'top');
+  text(ctx, 'Chain ' + state.chain.length, 880, 18, 20, MUTE, 'left', 'top');
 
   const chain = state.chain.slice(-6);
   for (let i = 0; i < chain.length; i++) {
@@ -192,13 +199,15 @@ function play(ctx, state) {
     text(ctx, nextLetter.toUpperCase(), 165, 392, 54, GOLD, 'center', 'top', '800');
   }
 
-  if (state.mode !== 'pick') text(ctx, 'YOUR WORD', 560, 382, 14, MUTE, 'left', 'top', '700');
-  panel(ctx, 560, 400, 420, 56, PANEL, state.mode === 'type' ? TEAL : EDGE);
-  text(ctx, state.pending, 575, 415, 24, WHITE, 'left', 'top');
-  if (Math.floor(Date.now() / 500) % 2 === 0) {
-    ctx.fillStyle = TEAL;
-    const cw = ctx.measureText(state.pending).width;
-    ctx.fillRect(575 + cw + 2, 412, 2, 30);
+  if (state.mode !== 'pick') {
+    text(ctx, 'YOUR WORD', 560, 382, 14, MUTE, 'left', 'top', '700');
+    panel(ctx, 560, 400, 420, 56, PANEL, TEAL);
+    text(ctx, state.pending, 575, 415, 24, WHITE, 'left', 'top');
+    if (Math.floor(Date.now() / 500) % 2 === 0) {
+      ctx.fillStyle = TEAL;
+      const cw = ctx.measureText(state.pending).width;
+      ctx.fillRect(575 + cw + 2, 412, 2, 30);
+    }
   }
 
   panel(ctx, 1026, 150, 214, 120, PANEL);
@@ -217,7 +226,7 @@ function play(ctx, state) {
     const size = 60;
     const totalW = w.length * (size + 10);
     const x0 = 780 - totalW / 2 + size / 2;
-    chipRow(ctx, w, x0, 300, size, state.pickIndex);
+    chipRow(ctx, w, x0, 300, size, state.pickIndex, state.root, state.used);
     text(ctx, 'Choose a letter to lock into the Root — click or type it, Enter confirms',
       780, 360, 16, WHITE, 'center', 'top');
   }
@@ -254,11 +263,11 @@ function over(ctx, state) {
   text(ctx, 'TIME!', CANVAS_W / 2, 150, 64, GOLD, 'center', 'middle', '800');
   text(ctx, 'Score ' + state.score, CANVAS_W / 2, 250, 40, WHITE, 'center', 'middle', '800');
   text(ctx, 'Best — ' + state.best, CANVAS_W / 2, 300, 24, GOLD, 'center', 'middle');
-  text(ctx, 'Chain length ' + state.chain.length, CANVAS_W / 2, 350, 20, TEAL, 'center', 'middle');
+  text(ctx, 'Chain ' + state.chain.length, CANVAS_W / 2, 350, 22, TEAL, 'center', 'middle', '700');
   let longest = '';
   for (const w of state.chain) if (w.length > longest.length) longest = w;
-  text(ctx, 'Longest word ' + longest, CANVAS_W / 2, 390, 20, TEAL, 'center', 'middle');
-  text(ctx, state.chain.slice(-6).join(' → ').toUpperCase(), CANVAS_W / 2, 450, 22, '#7cc4f0', 'center', 'middle', '700');
+  text(ctx, 'Longest word ' + longest.toUpperCase(), CANVAS_W / 2, 390, 20, TEAL, 'center', 'middle');
+  text(ctx, state.chain.join(' → ').toUpperCase(), CANVAS_W / 2, 450, 20, '#7cc4f0', 'center', 'middle', '700');
   text(ctx, 'Root ' + state.root.join(' ').toUpperCase(), CANVAS_W / 2, 500, 24, ROOTC, 'center', 'middle', '800');
   btn(ctx, BUTTONS.restart);
 }

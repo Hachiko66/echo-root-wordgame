@@ -23,9 +23,9 @@ const MIME = {
 };
 
 const SHOTS = [
-  { key: '1-title', shot: 'title' },
+  { key: '1-play', shot: 'play' },
   { key: '2-help', shot: 'help' },
-  { key: '3-play', shot: 'play' },
+  { key: '3-title', shot: 'title' },
   { key: '4-over', shot: 'over' }
 ];
 
