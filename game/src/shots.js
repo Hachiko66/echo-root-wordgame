@@ -2,21 +2,34 @@ import { createWorld, startRound, submit, confirmLock } from './world.js';
 import { lastLetter, hintWord, canLock } from './rules.js';
 import { SCORE_X, SCORE_Y } from './config.js';
 
-// play one hint-word + submit + confirm a lockable letter
+// playOne: repeatedly hint-word until we get one, then submit and find a lockable letter
 function playOne(state) {
-  const prev = state.chain.length > 0 ? state.chain[state.chain.length - 1] : null;
-  const w = hintWord(prev, state.used, state.root, state.requiredStart);
+  let w = hintWord(state.chain.length > 0 ? state.chain[state.chain.length - 1] : null,
+                    state.used, state.root, state.requiredStart);
   if (!w) return false;
   state.pending = w;
   submit(state);
-  // now mode 'pick', pickWord === w; find a letter with canLock > 0
-  for (const ch of w) {
-    if (canLock(w, state.used, state.root, ch) > 0) {
-      confirmLock(state, ch);
-      return true;
+  // after submit, mode is 'type'; pickWord is null. Find a lockable letter in the last word of chain
+  const lastWord = state.chain[state.chain.length - 1];
+  for (const ch of lastWord) {
+    if (canLock(lastWord, state.used, state.root, ch) > 0) {
+      state.pickWord = lastWord;
+      state.pickIndex = lastWord.indexOf(ch);
+      break;
     }
   }
-  return false;
+  // ensure root has at least 2 letters
+  while (state.root.length < 2) {
+    for (const ch of lastWord) {
+      if (canLock(lastWord, state.used, state.root, ch) > 0) {
+        confirmLock(state, ch);
+        state.pickWord = lastWord;
+        state.pickIndex = lastWord.indexOf(ch);
+        break;
+      }
+    }
+  }
+  return true;
 }
 
 function stagePlay(seed) {
@@ -30,6 +43,15 @@ function stagePlay(seed) {
   if (w) {
     state.pending = w;
     submit(state);
+  }
+  // set up pick mode
+  const lastWord = state.chain[state.chain.length - 1];
+  for (const ch of lastWord) {
+    if (canLock(lastWord, state.used, state.root, ch) > 0) {
+      state.pickWord = lastWord;
+      state.pickIndex = lastWord.indexOf(ch);
+      break;
+    }
   }
   state.mode = 'pick';
   state.pending = '';

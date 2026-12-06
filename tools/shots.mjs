@@ -1,7 +1,9 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +31,7 @@ const SHOTS = [
 
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
-function screenshot(url, outPath) {
+async function screenshot(url, outPath) {
   const args = [
     '--headless=new',
     '--disable-gpu',
@@ -40,8 +42,12 @@ function screenshot(url, outPath) {
     '--screenshot=' + outPath,
     url
   ];
+  const userDataDir = os.tmpdir() + '\\echo-root-chrome';
+  fs.mkdirSync(userDataDir, { recursive: true });
+  args.push('--user-data-dir=' + userDataDir);
+  const execFileAsync = promisify(execFile);
   try {
-    execFileSync(CHROME, args, { stdio: 'ignore', timeout: 60000 });
+    await execFileAsync(CHROME, args, { timeout: 60000 });
   } catch (e) {
     // chrome may exit non-zero even when a screenshot is produced
   }
@@ -89,7 +95,7 @@ const server = http.createServer((req, res) => {
   }
 });
 
-server.listen(0, '127.0.0.1', () => {
+server.listen(0, '127.0.0.1', async () => {
   const port = server.address().port;
   console.log('serving game/ on http://127.0.0.1:' + port);
   const results = [];
@@ -97,7 +103,7 @@ server.listen(0, '127.0.0.1', () => {
     const outPath = path.join(SHOTS_DIR, s.key + '.png');
     const url = 'http://127.0.0.1:' + port + '/index.html?shot=' + s.shot + '&seed=7';
     console.log('shooting ' + s.key + ' -> ' + outPath);
-    screenshot(url, outPath);
+    await screenshot(url, outPath);
     if (fs.existsSync(outPath)) {
       const info = checkPng(outPath);
       results.push({ key: s.key, ...info });
