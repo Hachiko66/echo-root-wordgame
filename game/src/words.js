@@ -107,7 +107,46 @@ const EXTRA_BANNED = new Set((
   'vegas venice ver verde verizon vermont vernon viagra vic vid vids vienna vietnam vii viii vincent vip virginia voip vol volvo von voyeur voyuer vsnet wagner wal wallace walt walter wang wanna watson wav wayne webcam webcams webshots wendy wesley ' +
   'wichita wifi wiley william williams wilson windsor winston wma womens worldcat worldsex wto wyoming yale yamaha yemen york yrs yukon zambia zdnet zealand zimbabwe zoloft zope zshops zum zus'
 ).split(' '));
-const allowed = w => /[aeiouy]/.test(w) && !BANNED.includes(w) && !EXTRA_BANNED.has(w);
+const BAD_STEMS = [
+  'fuck','shit','cock','dick','porn','porno','slut','whore','dildo','orgy','incest',
+  'blowjob','handjob','vibrator','spank','squirt','swinger','busty','booty','panty',
+  'piss','nudist','nudity','nude','topless','thong','playboy','sexual','sexy',
+  'naughty','mistress','suicide','torture','abortion','gangbang','rape','milf',
+  'orgasm','boob','erotic','escort','horny','fetish','bondage','hentai','voyeur',
+];
+const BLOCKED = new Set((
+  'pee peed pees peeing fisting ' +
+  'devel comp res gen ser sen rec reg ons ins ids dui tel var pix eng med mem lib dev docs exec ' +
+  'alan ben brad joe jack joseph henry harry timothy carl louis ralph benjamin peter charlie roger martin lewis johnny mike troy gilbert logan carmen morris jake marc nelson spencer colin cole bailey rick kent carter kirk parker burton matt graham ken monte warner murphy collins gibson webster rogers florence victoria geneva marshall savannah franklin ' +
+  'bangkok berlin boston shanghai colorado alaska brazil congo cyprus morocco panama hamburg oxford holland somerset fuji bristol yahoo cisco honda madonna'
+).split(' '));
+function isInflected(w, stem) {
+  if (w === stem) return true;
+  const suf = ['s','es','ed','ing','er','ers','y','ly','ies','ied','iest','ish','less','ness'];
+  if (suf.some(s => w === stem + s)) return true;
+  if (stem.endsWith('e')) {
+    const r = stem.slice(0, -1);
+    if (['ed','ing','er','ers','s','y','ies','ied'].some(s => w === r + s)) return true;
+  }
+  if (stem.endsWith('y') && stem.length > 2 && !'aeiou'.includes(stem[stem.length - 2])) {
+    const r = stem.slice(0, -1);
+    if (['ies','ied','ier','iest'].some(s => w === r + s)) return true;
+  }
+  if (stem.length >= 3) {
+    const last = stem[stem.length - 1];
+    if (!'aeiouy'.includes(last) && 'aeiou'.includes(stem[stem.length - 2])) {
+      const d = stem + last;
+      if (['ed','ing','er','ers','y'].some(s => w === d + s)) return true;
+    }
+  }
+  return false;
+}
+function isBlocked(w) {
+  if (BLOCKED.has(w)) return true;
+  for (const s of BAD_STEMS) if (isInflected(w, s)) return true;
+  return false;
+}
+const allowed = w => /[aeiouy]/.test(w) && !BANNED.includes(w) && !EXTRA_BANNED.has(w) && !isBlocked(w);
 
 export const CORE = [
   'the', 'and', 'for', 'that', 'this', 'with', 'you', 'not', 'are', 'from',
@@ -1190,7 +1229,7 @@ export const HINT_PREF = new Set([
 function build() {
   const WORDS = new Set([...CORE, ...REST].filter(allowed));
   // Ensure X_WORDS are in WORDS too (unless banned)
-  for (const w of X_WORDS) { if (!BANNED.includes(w)) WORDS.add(w); }
+  for (const w of X_WORDS) { if (allowed(w)) WORDS.add(w); }
   const STARTS = new Map();
   for (const w of WORDS) {
     const head = w[0];
@@ -1201,7 +1240,7 @@ function build() {
   // Ensure X_WORDS are covered in STARTS['x']
   const xStart = STARTS.get('x') ?? [];
   for (const w of X_WORDS) {
-    if (!xStart.includes(w) && !BANNED.includes(w)) xStart.push(w);
+    if (!xStart.includes(w) && allowed(w)) xStart.push(w);
   }
   STARTS.set('x', xStart);
   return { WORDS, STARTS, HINT_PREF };

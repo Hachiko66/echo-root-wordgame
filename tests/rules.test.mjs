@@ -207,6 +207,10 @@ function assertEqual(a, b, msg) {
   for (const w of ['www', 'pdf', 'cnn', 'kerry', 'jimmy', 'nude', 'rape', 'milf', 'bdsm', 'orgasm', 'boob', 'erotic', 'escort', 'tions', 'msgstr'])
     assert(!WORDS.has(w), 'banned or junk word removed: ' + w);
 }
+{
+  for (const w of ['fucking','blowjob','dildo','incest','sluts','vibrator','alan','bangkok','yahoo','devel','comp'])
+    assert(!WORDS.has(w), 'QA6 dirty word removed: ' + w);
+}
 
 console.log('rules.test.mjs OK (' + failures + ' failure' + (failures === 1 ? '' : 's') + ')');
 process.exit(failures > 0 ? 1 : 0);
