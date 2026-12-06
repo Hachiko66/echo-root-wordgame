@@ -9,22 +9,11 @@ function playOne(state) {
   if (!w) return false;
   state.pending = w;
   submit(state);
-  // after submit, mode is 'type'; pickWord is null. Find a lockable letter in the last word of chain
   const lastWord = state.chain[state.chain.length - 1];
-  for (const ch of lastWord) {
-    if (canLock(lastWord, state.used, state.root, ch) > 0) {
-      state.pickWord = lastWord;
-      state.pickIndex = lastWord.indexOf(ch);
-      break;
-    }
-  }
-  // ensure root has at least 2 letters
-  while (state.root.length < 2) {
+  if (state.mode === 'pick') {
     for (const ch of lastWord) {
       if (canLock(lastWord, state.used, state.root, ch) > 0) {
         confirmLock(state, ch);
-        state.pickWord = lastWord;
-        state.pickIndex = lastWord.indexOf(ch);
         break;
       }
     }
