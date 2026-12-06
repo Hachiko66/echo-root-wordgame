@@ -14,7 +14,7 @@ function getSeed() {
     const n = Number(s);
     if (!isNaN(n) && n > 0) return n;
   }
-  return dailySeed(new Date());
+  return dailySeed(new Date().toISOString());
 }
 
 const params = new URLSearchParams(window.location.search);
@@ -30,8 +30,8 @@ if (shot) {
 
   const act = {
     start: (st) => startRound(st),
-    help: (st) => { st.screen = 'help'; },
-    back: (st) => { st.screen = 'title'; },
+    help: (st) => { if (st.screen !== 'help') st.prev = st.screen; st.screen = 'help'; },
+    back: (st) => { st.screen = st.prev === 'play' ? 'play' : 'title'; },
     restart: (st) => { startRound(st); }
   };
 
@@ -39,7 +39,7 @@ if (shot) {
 
   let last = 0;
   function loop(now) {
-    const dt = last ? (now - last) / 1000 : 16;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; // clamp: no time lost on tab switches
     last = now;
     if (state.screen === 'play') tick(state, dt);
     if (state.pop && state.pop.t > 0) state.pop.t -= dt;

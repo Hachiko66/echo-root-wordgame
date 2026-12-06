@@ -130,16 +130,8 @@ export function confirmLock(state, letter) {
     state.msg = 'letter not in word';
     return state;
   }
-  // canLock: continuations after locking
-  const used = state.used;
-  const root = state.root;
-  // pendingWord counted as used
-  used.add(word);
-  const cnt = canLock(word, used, root, letterToLock);
-  used.delete(word); // keep used as is (word will be counted when confirmLock applies lock? spec: pendingWord counted as used)
-  // Actually per spec: "pendingWord counted as used" for canLock check. We added and then removed; better to add and keep.
-  // Let me redo: add word to used, check, and keep it added.
-  // I'll re-add:
+  // the just-played word is already in used (submit added it), so it can never be replayed
+  const cnt = canLock(word, state.used, state.root, letterToLock);
   if (cnt === 0) {
     state.msg = 'dead end: no word could follow';
     return state;
@@ -156,19 +148,22 @@ export function confirmLock(state, letter) {
 
 // skip: costs 8 seconds, does NOT push to chain, sets new requiredStart
 export function skip(state) {
-  state.timeLeft -= SKIP_PENALTY;
-  // pick new requiredStart letter: pickSkipLetter from current pending/last word
-  // We'll compute from current chain last letter
-  let currentStart = null;
-  if (state.chain.length > 0) currentStart = lastLetter(state.chain[state.chain.length - 1]);
-  else if (state.requiredStart) currentStart = state.requiredStart;
+  if (state.screen !== 'play') return state;
+  if (state.mode === 'pick') { state.msg = 'lock a Root letter first'; return state; }
+  const last = state.chain[state.chain.length - 1];
+  const currentStart = state.requiredStart || (last ? lastLetter(last) : null);
   const res = pickSkipLetter(currentStart, state.used, state.root, state.rng);
-  state.requiredStart = res.letter;
+  if (res.letter === currentStart) { state.msg = 'no other start letter'; return state; }
+  // Skip is its own undoable event; the snapshot holds the post-penalty time, so undo never refunds it.
+  state.timeLeft = Math.max(0, state.timeLeft - SKIP_PENALTY);
+  state.undo = { chain: [...state.chain], used: new Set(state.used), root: [...state.root],
+    requiredStart: state.requiredStart, score: state.score, timeLeft: state.timeLeft };
+  const dropped = res.softenedRoot ? state.root.slice(0, state.root.length - res.softenedRoot.length) : [];
   if (res.softenedRoot) state.root = res.softenedRoot;
-  // ensure undo snapshot keeps post-penalty timeLeft
-  if (state.undo) {
-    state.undo.timeLeft = state.timeLeft;
-  }
+  state.requiredStart = res.letter;
+  state.pending = '';
+  state.msg = 'skip -' + SKIP_PENALTY + 's: start with ' + res.letter.toUpperCase() +
+    (dropped.length ? ' (dropped ' + dropped.join('').toUpperCase() + ')' : '');
   return state;
 }
 

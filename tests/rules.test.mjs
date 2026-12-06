@@ -175,5 +175,38 @@ function assertEqual(a, b, msg) {
   assert(state.msg.includes('dead end'), 'confirmLock shows dead-end message');
 }
 
+// ---- QA5 regressions ----
+{
+  // a played word stays used after its lock, so that -> text -> that is refused
+  const s = createWorld(1); startRound(s);
+  s.chain = ['hat']; s.used = new Set(['hat']);
+  s.pending = 'that'; submit(s); confirmLock(s, 't');
+  s.pending = 'text'; submit(s); confirmLock(s, 't');
+  s.pending = 'that'; submit(s);
+  assertEqual(s.chain.join(','), 'hat,that,text', 'replaying a used word is refused');
+}
+{
+  // Skip changes the start letter on every seed, is one undoable event, and undo keeps the penalty
+  let changed = 0;
+  for (let sd = 1; sd <= 100; sd++) {
+    const s = createWorld(sd); startRound(s);
+    const echo = lastLetter(s.chain[0]); skip(s);
+    if (s.requiredStart && s.requiredStart !== echo) changed++;
+    const t = s.timeLeft; undo(s);
+    assert(s.requiredStart === null && s.timeLeft === t, 'undo reverts skip but keeps time, seed ' + sd);
+  }
+  assertEqual(changed, 100, 'skip always offers a new start letter');
+}
+{
+  // hints respect the Root and the required start letter
+  for (let sd = 1; sd <= 100; sd++) {
+    const s = createWorld(sd); startRound(s); s.root = ['e', 'a'];
+    const h = hintWord(s.chain[0], s.used, s.root, null);
+    assert(!h || (coversRoot(h, s.root) && h[0] === lastLetter(s.chain[0])), 'hint covers Root, seed ' + sd);
+  }
+  for (const w of ['www', 'pdf', 'cnn', 'kerry', 'jimmy', 'nude', 'rape', 'milf', 'bdsm', 'orgasm', 'boob', 'erotic', 'escort', 'tions', 'msgstr'])
+    assert(!WORDS.has(w), 'banned or junk word removed: ' + w);
+}
+
 console.log('rules.test.mjs OK (' + failures + ' failure' + (failures === 1 ? '' : 's') + ')');
 process.exit(failures > 0 ? 1 : 0);

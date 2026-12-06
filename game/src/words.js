@@ -74,6 +74,41 @@ export const BANNED = [  'aaa',
   'yonder',
 ];
 
+// QA5: proper nouns, acronyms, brands, slang and adult terms from the google-10000 list.
+const EXTRA_BANNED = new Set((
+  'aaron aberdeen abraham abu acc acer ada adam adams adelaide adidas adipex admin adrian adsl africa african aka alabama albania albany albert alberta alex alfred algeria ali alice allah allan allen alot amanda ambien amd america american americas ampland amy ' +
+  'ana anaheim andale anderson andorra andrea andreas andrew andrews andy angela angeles angola ann anna anne annie anthony antigua antonio aol apnic approx apr april arab arabia arg arizona arkansas armenia arnold arthur aruba ascii ashley asia asian asin asn ' +
+  'asus ata athens ati atlanta atlantic atm auckland aud audi aug aus austin austria avg avi avon babes baghdad bahamas bahrain bali bangbus barbados barbara barbie barnes barry basename beatles bedford beijing belarus belfast belgium belize belkin bennett benz berkeley ' +
+  'bermuda bernard beth betty beverly bhutan billy biol bizrate blair blake bobby boc bon bondage boob boobs bool boolean bosnia botswana bradford bradley brandon breast breasts brian brighton brisbane britain british britney broadway brooklyn bruce brunei brussels bryan bryant budapest ' +
+  'buf bufing bukkake bulgaria cadillac cal calgary calvin cambodia cameron cameroon campbell canada canadian canberra cardiff carey carlo carlos carol carolina caroline carroll cas casey casio cdna celtic ceo cet cgi chad chan charles chelsea chem chen chester chicago china ' +
+  'chinese cho chris christ chrysler cia cialis cindy cingular cio cir claire clara clark clarke clinton cnet cohen coleman colombia columbia columbus com comm compaq conf config const cornell cornwall corp craig crap crawford croatia cruz cuba cumshot cumshots curtis ' +
+  'czech dakota dale dallas damn dan dana daniel danny dans darwin das dat dave david davidson davis dayton dealtime debian deborah dec december dee def delaware delhi dell dem denmark dennis denver dept der derek des detroit deutsch deutsche devon ' +
+  'diana diane dicke diego diff diffs dir disney dist div divx diy dna dod donald donna dont doug douglas dover dpi dubai dublin duncan durham dylan ebay eco ecuador eddie eden edgar edmonton eds edt edward edwards egypt ellen elliott ' +
+  'ellis elvis emacs emily eminem emma enb endif england ent eos epa epinions epson eric ericsson erik erotic erotica erp escort escorts espn essex est estonia etc ethiopia eugene eur europe european eva eval evans exp expansys expedia ext faq ' +
+  'faqs fbi fda feb february feof ferrari fetish fiji filename filme findlaw finland finnish fioricet firefox firewire flickr florida floyd foo forbes foto fotos france francis fraser fred freebsd fri friday fujitsu gabriel gale gamecube gamespot garcia garmin gary gays ' +
+  'gba geo george georgia gerald germany ghana gif gis glasgow glen glenn gonna google gordon goto gotta grande gras gratuit greece greene greg gregory grenada guam gui guyana gzip haiti halifax hamilton hampton handjob handjobs hans hansen hardcore harley harold ' +
+  'harris harrison hartford harvard harvey hawaii hawaiian hayes heath hebrew helen helena hell hentai hewlett hilton hindu hispanic hitachi hiv holdem holmes honduras honolulu hopkins horny hotmail houston howard howto href hudson hugh hughes hugo hungary hwy hyundai ian ibm ' +
+  'iceland icq ict idaho ide ieee iii illinois img inc incl ind india indian indiana indians inf ing int intel intl invision iowa ipaq ipod ips ira iran iraq iraqi irc ireland irish irs isa isaac isbn islam islamic iso ' +
+  'isp israel israeli issn ist istanbul italia italian italiano italy itunes jackie jackson jacob jamaica james jamie jan jane janet january japan japanese jason jeff jeffrey jelsoft jennifer jenny jeremy jerry jesse jessica jesus jewish jill jim jimmy joan joel ' +
+  'john johnson johnston jon jonathan jones jordan jose joshua joyce jpeg juan judy jul julia julian julie july june justin kai kansas karen karl kate kathy katie katrina kay kde keith kelkoo kelly kennedy kenneth kenny kentucky kenya kerry kevin ' +
+  'kijiji kim kinda kingston klein kodak kong korea korean kruger kurt kuwait kyle lan lanka laos larry latin latina latinas latvia laura lauren lawrence lebanon lee leeds len leo leon leonard leone les lesbian lesbians leslie levitra lexmark lexus liberia ' +
+  'lightbox lil lincoln linda lindsay lingerie linux lisa livecam livesex liz lloyd loc logitech lol lolita london lopez los lou louise lucas lucia lucy luis luke luther lycos lynn madison madrid mae mai mailto maine malawi malaysia maldives mali malta ' +
+  'manitoba marco marcus mardi margaret maria mariah marie marilyn mario marion marriott martha mary maryland matthew maui mazda mba mcdonald medline meetup mega mel melissa memphis mens ment mercedes mexican mexico meyer mia miami mic michael michel michelle michigan midwest ' +
+  'milan milf milfs milton min minolta mins misc missouri mit mitchell moldova monaco monday mongolia monica monroe montana montreal moore morgan morrison moscow moses motorola mozilla mpeg mpegs mrna msgid msie multi mumbai munich murray muslim muslims muze myanmar myers ' +
+  'mysimon myspace mysql naked namibia nancy nano naples nasa nascar nasdaq nat nathan nato nav nba ncaa nebraska nec neil neo nepal netscape nevada newark newman newport nextel niagara nicholas nicole niger nigeria nike nikon nintendo nipple nipples nissan nokia ' +
+  'non norfolk norman norton norway notre nov november nude nutten nvidia nyc oakland obj oclc oct october oecd oem ohio oklahoma oliver olympic olympics olympus omaha oman ontario ooo oregon org orgasm orlando orleans oscar ottawa owen packard pakistan pam ' +
+  'pamela papua paraguay paris paso patricia patrick paul paxil paypal pci pda pdas penn pentium perl perry persian perth peru pete peterson phil philip philips phillips phys pierre plymouth pmid pokemon poland pontiac por porno porsche portland portugal pos powell ' +
+  'prague pre preston prev prix proc propecia prot prozac pty pubmed puerto qatar qty que quebec qui rachel raleigh randy rape raymond rca realtor realtors rebecca reid reno reuters reynolds rhode rica richard richards richmond ricky rico rio rna robbie ' +
+  'robert roberts robinson roland romania rome ron ronald rosa ross roy russell russia russian ruth rwanda ryan saddam sagem salem sally salvador sam samoa samsung samuel san sandra santa sanyo sao sara sarah sas saturday saturn saudi sci scotland scott ' +
+  'scottish scsi sean seattle sega senegal seo sep seq serbia sexcam sexo shakira shannon sharon shemale shemales sherman sie sig signup simon simpson simpsons singh sitemap sku skype slave slovak slovakia slovenia smilies smith soa soc solaris solomon somalia sony ' +
+  'spain spanish sparc sperm stan stanford stanley ste stephen steve steven stevens stewart strip struct stuart subaru suck sucking sucks sudan sue sullivan sunday sur susan suse sussex suzuki sweden swedish sydney symantec syracuse syria sys tahoe taiwan tamil tampa ' +
+  'tanzania taylor tba ted telecom terry tex texas thai thailand thats thehun thinkpad thomas thompson thomson thu thursday tiffany tim tion tions titten tobago todd tokyo tommy tony toronto toshiba toyota tracy tramadol tranny travesti travis trembl treo tri trinidad ' +
+  'tucson tue tuesday tulsa tunisia turkish twiki twinks tyler uganda ukraine ultram una und une uni univ unix upc upskirt upskirts uri url urls uruguay urw usa usb usc usd usda usgs usps usr utah utc utils val valium vatican ' +
+  'vegas venice ver verde verizon vermont vernon viagra vic vid vids vienna vietnam vii viii vincent vip virginia voip vol volvo von voyeur voyuer vsnet wagner wal wallace walt walter wang wanna watson wav wayne webcam webcams webshots wendy wesley ' +
+  'wichita wifi wiley william williams wilson windsor winston wma womens worldcat worldsex wto wyoming yale yamaha yemen york yrs yukon zambia zdnet zealand zimbabwe zoloft zope zshops zum zus'
+).split(' '));
+const allowed = w => /[aeiouy]/.test(w) && !BANNED.includes(w) && !EXTRA_BANNED.has(w);
+
 export const CORE = [
   'the', 'and', 'for', 'that', 'this', 'with', 'you', 'not', 'are', 'from',
   'your', 'all', 'have', 'new', 'more', 'was', 'will', 'home', 'can', 'about',
@@ -1153,7 +1188,7 @@ export const HINT_PREF = new Set([
 ]);
 
 function build() {
-  const WORDS = new Set([...CORE, ...REST].filter(w => !BANNED.includes(w)));
+  const WORDS = new Set([...CORE, ...REST].filter(allowed));
   // Ensure X_WORDS are in WORDS too (unless banned)
   for (const w of X_WORDS) { if (!BANNED.includes(w)) WORDS.add(w); }
   const STARTS = new Map();

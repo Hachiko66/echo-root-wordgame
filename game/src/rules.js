@@ -31,10 +31,8 @@ export function validGraft(word, prev, used, root, requiredStart) {
   // used
   if (used.has(word)) return { ok: false, reason: 'used' };
   // echo: must start with last letter of previous word
-  if (prev !== null) {
-    const expected = lastLetter(prev);
-    if (word.charAt(0) !== expected) return { ok: false, reason: 'echo' };
-  }
+  const expected = requiredStart || (prev !== null ? lastLetter(prev) : null);
+  if (expected && word.charAt(0) !== expected) return { ok: false, reason: 'echo' };
   // root: word must contain every locked letter
   if (!coversRoot(word, root)) return { ok: false, reason: 'root' };
   // requiredStart check
@@ -79,14 +77,9 @@ export function canLock(pendingWord, used, root, letter) {
 export function hintWord(prevWord, used, root, requiredStart) {
   // Prefer HINT_PREF everyday words
   const candidates = [...HINT_PREF].filter(w => {
-    if (used.has(w)) return false;
-    if (requiredStart && w.charAt(0) !== requiredStart) return false;
-    // must be compatible with echo start
-    if (prevWord) {
-      const expected = lastLetter(prevWord);
-      if (w.charAt(0) !== expected) return false;
-    }
-    return true;
+    if (used.has(w) || !WORDS.has(w) || !coversRoot(w, root)) return false;
+    const expected = requiredStart || (prevWord ? lastLetter(prevWord) : null);
+    return !expected || w.charAt(0) === expected;
   });
   if (candidates.length > 0) {
     candidates.sort((a, b) => a.length - b.length || a.localeCompare(b));
@@ -96,12 +89,9 @@ export function hintWord(prevWord, used, root, requiredStart) {
   // Fallback: ≤5 letters, has a vowel, no single-letter repeat /^(.)\1+$/
   const all = [...WORDS];
   const fallback = all.filter(w => {
-    if (used.has(w) || w.length > 5) return false;
-    if (requiredStart && w.charAt(0) !== requiredStart) return false;
-    if (prevWord) {
-      const expected = lastLetter(prevWord);
-      if (w.charAt(0) !== expected) return false;
-    }
+    if (used.has(w) || w.length > 5 || !coversRoot(w, root)) return false;
+    const expected = requiredStart || (prevWord ? lastLetter(prevWord) : null);
+    if (expected && w.charAt(0) !== expected) return false;
     const hasVowel = /[aeiou]/.test(w);
     const noRepeat = !/^(.)\1+$/.test(w);
     return hasVowel && noRepeat;
@@ -116,23 +106,23 @@ export function hintWord(prevWord, used, root, requiredStart) {
 // pickSkipLetter — choose a letter ≠ currentStart with continuations > 0
 // returns {letter, softenedRoot} if softened (oldest dropped)
 export function pickSkipLetter(currentStart, used, root, rng) {
-  // Try all letters A-Z except currentStart
-  for (let c = 65; c <= 90; c++) {
-    const letter = String.fromCharCode(c);
-    if (letter === currentStart) continue;
-    const start = lastLetter('x'); // we'll use a different approach
-    // Actually we need to find a letter where continuations > 0
-    // The pending word's last letter determines start
-    // For skip, we need a new requiredStart letter
-    // Let's check all possible next-start letters
+  // Best letter other than the echo letter that still has continuations; soften the Root
+  // (drop its oldest letter) until one exists. Ties are broken by rng so seeds vary.
+  let r = [...root];
+  for (;;) {
+    let best = [], bestN = 0;
+    for (const letter of 'abcdefghijklmnopqrstuvwyz') {
+      if (letter === currentStart) continue;
+      const n = continuationCount(letter, used, r);
+      if (n > bestN) { best = [letter]; bestN = n; } else if (n === bestN && n > 0) best.push(letter);
+    }
+    if (bestN > 0) {
+      const letter = best[Math.floor(rng() * best.length)];
+      return { letter, softenedRoot: r.length === root.length ? null : r };
+    }
+    if (r.length === 0) return { letter: currentStart, softenedRoot: null };
+    r = r.slice(1);
   }
-  // If no letter has continuations, soften by dropping oldest root letter
-  if (root.length > 0) {
-    const softened = [...root];
-    softened.shift(); // drop oldest
-    return { letter: currentStart, softenedRoot: softened };
-  }
-  return { letter: currentStart, softenedRoot: root };
 }
 
 // scoreFor — word.length*10 + root.length*5 (+N value)
