@@ -1,12 +1,21 @@
 import { lastLetter } from './rules.js';
 import { CANVAS_W, CANVAS_H, START_SECONDS, MAX_ROOT, SCORE_X, SCORE_Y } from './config.js';
 
-const BG = '#10131c';
-const PANEL = '#1a2030';
-const GOLD = '#f4d35e';
-const TEAL = '#7ee0c3';
-const WHITE = '#ffffff';
-const BTN = '#2a3040';
+const BG = '#0b1220';
+const PANEL = '#142038';
+const GOLD = '#fbbf24';
+const TEAL = '#5eead4';
+const WHITE = '#e8f0ff';
+const BTN = '#14304a';
+const EDGE = '#2a4068';
+const MUTE = '#8aa0c4';
+const ROOTC = '#c4b5fd';
+const ROOTBG = '#2a1850';
+const DROP = '#fb923c';
+const GOOD = '#4ade80';
+const BAD = '#fb7185';
+let T = 0; // frame time, for short feedback flashes
+const fx = { root: '', rootT: -1e9, msg: '', msgT: -1e9 };
 const FONT = '"Segoe UI", Arial, sans-serif';
 
 export const BUTTONS = {
@@ -19,27 +28,65 @@ export const BUTTONS = {
   undo: { x: 360, y: 660, w: 150, h: 40, label: 'Undo Ctrl+Z' }
 };
 
-function rect(ctx, x, y, w, h, fill) {
-  ctx.fillStyle = fill;
-  ctx.fillRect(x, y, w, h);
+function rrect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
-function text(ctx, s, x, y, size, color, align, baseline) {
-  ctx.font = size + 'px ' + FONT;
+function rect(ctx, x, y, w, h, fill) {
+  ctx.fillStyle = fill;
+  rrect(ctx, x, y, w, h, 8);
+  ctx.fill();
+}
+
+function panel(ctx, x, y, w, h, fill, edge) {
+  rect(ctx, x, y, w, h, fill || PANEL);
+  rrect(ctx, x, y, w, h, 8);
+  ctx.strokeStyle = edge || EDGE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function chip(ctx, x, y, s, fill, glow, k) {
+  ctx.save();
+  if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 8 + 16 * (k || 0); }
+  rect(ctx, x, y, s, s, fill);
+  ctx.restore();
+}
+
+function clear(ctx) {
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  const g = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+  g.addColorStop(0, 'rgba(94,234,212,0.05)');
+  g.addColorStop(1, 'rgba(167,139,250,0.07)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+}
+
+function text(ctx, s, x, y, size, color, align, baseline, weight) {
+  ctx.font = (weight || '600') + ' ' + size + 'px ' + FONT;
   ctx.fillStyle = color;
   ctx.textAlign = align || 'left';
   ctx.textBaseline = baseline || 'top';
   ctx.fillText(s, x, y);
 }
 
-function btn(ctx, b) {
-  rect(ctx, b.x, b.y, b.w, b.h, BTN);
-  text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 - 8, 16, WHITE, 'center', 'top');
+function btn(ctx, b, col) {
+  panel(ctx, b.x, b.y, b.w, b.h, BTN, EDGE);
+  text(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 - 9, 17, col || WHITE, 'center', 'top', '700');
 }
 
 function title(ctx, state) {
-  rect(ctx, 0, 0, CANVAS_W, CANVAS_H, BG);
-  text(ctx, 'ECHO ROOT', CANVAS_W / 2, 110, 72, WHITE, 'center', 'middle');
+  clear(ctx);
+  panel(ctx, 80, 40, 1120, 640, '#101a2e');
+  text(ctx, 'ECHO ROOT', CANVAS_W / 2, 110, 72, TEAL, 'center', 'middle', '800');
   text(ctx, 'Each word starts with the last letter — and YOU choose which letter locks into the Root.',
     CANVAS_W / 2, 200, 18, TEAL, 'center', 'middle');
 
@@ -49,7 +96,7 @@ function title(ctx, state) {
   for (let i = 0; i < demo.length; i++) {
     const cx = startX + i * 46;
     const hot = demo[i] === 'N';
-    rect(ctx, cx - 20, cy - 20, 40, 40, hot ? GOLD : BTN);
+    chip(ctx, cx - 20, cy - 20, 40, hot ? GOLD : ROOTBG, hot && GOLD, 1);
     text(ctx, demo[i], cx, cy - 10, 20, hot ? '#000' : WHITE, 'center', 'top');
   }
   text(ctx, 'lock this → next words must contain N', startX + 100, cy + 40, 16, GOLD, 'center', 'top');
@@ -57,13 +104,25 @@ function title(ctx, state) {
   btn(ctx, BUTTONS.play);
   btn(ctx, BUTTONS.help);
 
-  text(ctx, 'Echo: start with the last letter · Root: lock 1 letter per word (max 4) · Skip / −8s · Hint ? · Undo Ctrl+Z',
-    40, 690, 14, WHITE, 'left', 'top');
+  const cards = [['1 · Echo', 'next word starts with', 'the last letter'],
+    ['2 · You lock', 'YOU pick the letter locked', 'into the Root'],
+    ['3 · Oldest drops', 'the Root holds 4 letters;', 'the oldest falls off']];
+  cards.forEach((c, i) => {
+    const x = 115 + i * 360;
+    panel(ctx, x, 380, 330, 96, '#0f1a30');
+    text(ctx, c[0], x + 165, 392, 24, GOLD, 'center', 'top', '800');
+    text(ctx, c[1], x + 165, 428, 17, WHITE, 'center', 'top');
+    text(ctx, c[2], x + 165, 448, 17, WHITE, 'center', 'top');
+  });
+
+  text(ctx, 'Skip / −8s · Hint ? · Undo Ctrl+Z · F1 help',
+    CANVAS_W / 2, 600, 16, MUTE, 'center', 'top');
 }
 
 function help(ctx, state) {
-  rect(ctx, 0, 0, CANVAS_W, CANVAS_H, BG);
-  text(ctx, 'How to play', CANVAS_W / 2, 40, 30, WHITE, 'center', 'top');
+  clear(ctx);
+  panel(ctx, 30, 20, 1220, 680, '#101a2e');
+  text(ctx, 'How to play', CANVAS_W / 2, 40, 36, TEAL, 'center', 'top', '800');
 
   const rules = [
     '1. Echo: every word must start with the last letter of the previous one.',
@@ -76,10 +135,10 @@ function help(ctx, state) {
     '6. A lock that would leave no possible next word is refused.'
   ];
   for (let i = 0; i < rules.length; i++) {
-    text(ctx, rules[i], 60, 100 + i * 34, 16, WHITE, 'left', 'top');
+    text(ctx, rules[i], 70, 110 + i * 40, 22, i % 2 ? MUTE : WHITE, 'left', 'top');
   }
   text(ctx, 'Controls: type a–z, Backspace, Enter to submit/confirm, Tab to cycle, / skip, ? hint, Ctrl+Z undo, F1 help',
-    60, 540, 14, WHITE, 'left', 'top');
+    70, 540, 16, MUTE, 'left', 'top');
   btn(ctx, BUTTONS.back);
 }
 
@@ -87,29 +146,34 @@ function chipRow(ctx, word, cx0, cy, size, highlight) {
   for (let i = 0; i < word.length; i++) {
     const cx = cx0 + i * (size + 10);
     const hot = i === highlight;
-    rect(ctx, cx - size / 2, cy - size / 2, size, size, hot ? GOLD : BTN);
-    text(ctx, word[i], cx, cy - size / 2 + 8, 22, hot ? '#000' : WHITE, 'center', 'top');
+    chip(ctx, cx - size / 2, cy - size / 2, size, hot ? GOLD : BTN, hot ? GOLD : TEAL, hot ? 1 : 0.2);
+    text(ctx, word[i].toUpperCase(), cx, cy - size / 2 + 15, 30, hot ? '#000' : TEAL, 'center', 'top', '800');
   }
 }
 
 function play(ctx, state) {
-  rect(ctx, 0, 0, CANVAS_W, CANVAS_H, BG);
+  clear(ctx);
+  if (state.msg !== fx.msg) { fx.msg = state.msg; fx.msgT = T; }
+  if (state.root.join('') !== fx.root) { fx.root = state.root.join(''); fx.rootT = T; }
+  panel(ctx, 12, 8, 1256, 50, PANEL);
+  text(ctx, 'ECHO ROOT', 1250, 15, 26, TEAL, 'right', 'top', '800');
 
   const frac = Math.max(0, Math.min(1, state.timeLeft / START_SECONDS));
-  rect(ctx, 20, 20, 300, 16, PANEL);
-  rect(ctx, 20, 20, 300 * frac, 16, GOLD);
+  rect(ctx, 20, 20, 300, 16, BG);
+  rect(ctx, 20, 20, 300 * frac, 16, frac <= 0.15 ? BAD : frac <= 0.4 ? GOLD : TEAL);
   text(ctx, 'Time ' + Math.max(0, Math.ceil(state.timeLeft)) + 's', 330, 16, 16, WHITE, 'left', 'top');
-  text(ctx, 'Score ' + state.score, 560, 16, 18, WHITE, 'left', 'top');
-  text(ctx, 'Best ' + state.best, 720, 16, 18, WHITE, 'left', 'top');
+  text(ctx, 'Score ' + state.score, 560, 14, 26, WHITE, 'left', 'top', '800');
+  text(ctx, 'Best ' + state.best, 720, 18, 20, MUTE, 'left', 'top');
+  text(ctx, 'Chain ' + Math.max(0, state.chain.length - 1), 880, 18, 20, MUTE, 'left', 'top');
 
   const chain = state.chain.slice(-6);
   for (let i = 0; i < chain.length; i++) {
     const y = 70 + i * 46;
     const newest = i === chain.length - 1;
-    rect(ctx, 40, y, 500, 38, newest ? PANEL : '#151a26');
-    text(ctx, chain[i], 52, y + 8, 18, WHITE, 'left', 'top');
+    panel(ctx, 40, y, 500, 38, newest ? '#1a3358' : '#0f1a30', newest ? TEAL : EDGE);
+    text(ctx, chain[i].toUpperCase(), 56, y + 8, 18, newest ? WHITE : '#7cc4f0', 'left', 'top', '700');
     if (newest) {
-      text(ctx, lastLetter(chain[i]), 520, y + 8, 18, TEAL, 'left', 'top');
+      text(ctx, lastLetter(chain[i]).toUpperCase(), 516, y + 8, 18, GOLD, 'left', 'top', '800');
     }
   }
 
@@ -122,10 +186,14 @@ function play(ctx, state) {
     nextLetter = lastLetter(state.chain[state.chain.length - 1]);
   }
   if (nextLetter) {
-    text(ctx, 'NEXT: ' + nextLetter, 40, 380, 40, TEAL, 'left', 'top');
+    const skipped = fx.msg.startsWith('skip') && T - fx.msgT < 900;
+    panel(ctx, 40, 360, 250, 96, PANEL, skipped ? DROP : EDGE);
+    text(ctx, 'NEXT STARTS WITH', 56, 372, 14, MUTE, 'left', 'top', '700');
+    text(ctx, nextLetter.toUpperCase(), 165, 392, 54, GOLD, 'center', 'top', '800');
   }
 
-  rect(ctx, 560, 400, 420, 56, PANEL);
+  if (state.mode !== 'pick') text(ctx, 'YOUR WORD', 560, 382, 14, MUTE, 'left', 'top', '700');
+  panel(ctx, 560, 400, 420, 56, PANEL, state.mode === 'type' ? TEAL : EDGE);
   text(ctx, state.pending, 575, 415, 24, WHITE, 'left', 'top');
   if (Math.floor(Date.now() / 500) % 2 === 0) {
     ctx.fillStyle = TEAL;
@@ -133,12 +201,15 @@ function play(ctx, state) {
     ctx.fillRect(575 + cw + 2, 412, 2, 30);
   }
 
-  text(ctx, 'ROOT', 1040, 180, 20, GOLD, 'left', 'top');
+  panel(ctx, 1026, 150, 214, 120, PANEL);
+  text(ctx, 'ROOT (max 4)', 1040, 164, 18, ROOTC, 'left', 'top', '800');
+  text(ctx, 'oldest drops first', 1040, 246, 13, MUTE, 'left', 'top');
   for (let i = 0; i < MAX_ROOT; i++) {
     const cx = 1060 + i * 48;
     const cy = 220;
-    rect(ctx, cx - 20, cy - 20, 40, 40, state.root[i] ? GOLD : PANEL);
-    if (state.root[i]) text(ctx, state.root[i], cx, cy - 10, 20, '#000', 'center', 'top');
+    const k = i === state.root.length - 1 ? 1 - Math.min(1, (T - fx.rootT) / 700) : 0.1;
+    chip(ctx, cx - 20, cy - 20, 40, state.root[i] ? ROOTBG : '#0f1a30', state.root[i] && ROOTC, k);
+    if (state.root[i]) text(ctx, state.root[i].toUpperCase(), cx, cy - 12, 24, ROOTC, 'center', 'top', '800');
   }
 
   if (state.mode === 'pick' && state.pickWord) {
@@ -152,34 +223,48 @@ function play(ctx, state) {
   }
 
   if (state.msg) {
-    text(ctx, state.msg, 770, 470, 16, '#ffd', 'center', 'top');
+    const mc = /^skip/.test(state.msg) ? DROP : /^(undo|hint)/.test(state.msg) ? TEAL : BAD;
+    text(ctx, state.msg, 770, 470, 20, mc, 'center', 'top', '700');
   }
 
   if (state.pop) {
     const rise = (1 - state.pop.t) * 40;
     ctx.globalAlpha = Math.max(0, Math.min(1, state.pop.t));
-    text(ctx, state.pop.text, SCORE_X, SCORE_Y - rise, 28, GOLD, 'center', 'middle');
+    text(ctx, state.pop.text, SCORE_X, SCORE_Y - rise, 30, GOOD, 'center', 'middle', '800');
     ctx.globalAlpha = 1;
   }
 
-  btn(ctx, BUTTONS.skip);
-  btn(ctx, BUTTONS.hint);
-  btn(ctx, BUTTONS.undo);
+  panel(ctx, 40, 500, 1200, 136, '#0f1a30');
+  [['ECHO', TEAL, 'Start with the last letter', 'of the previous word'],
+    ['ROOT', ROOTC, 'Contain every locked letter', 'Max 4 — the oldest drops'],
+    ['SKIP / HINT / UNDO', DROP, 'Skip costs 8 s, adds no word', 'and gives a new start letter']].forEach((c, i) => {
+    text(ctx, c[0], 70 + i * 400, 520, 22, c[1], 'left', 'top', '800');
+    text(ctx, c[2], 70 + i * 400, 560, 17, WHITE, 'left', 'top');
+    text(ctx, c[3], 70 + i * 400, 584, 17, MUTE, 'left', 'top');
+  });
+
+  btn(ctx, BUTTONS.skip, DROP);
+  btn(ctx, BUTTONS.hint, TEAL);
+  btn(ctx, BUTTONS.undo, MUTE);
 }
 
 function over(ctx, state) {
-  rect(ctx, 0, 0, CANVAS_W, CANVAS_H, BG);
-  text(ctx, 'TIME!', CANVAS_W / 2, 150, 60, WHITE, 'center', 'middle');
-  text(ctx, 'Score ' + state.score, CANVAS_W / 2, 250, 26, WHITE, 'center', 'middle');
+  clear(ctx);
+  panel(ctx, 240, 50, 800, 620, '#101a2e');
+  text(ctx, 'TIME!', CANVAS_W / 2, 150, 64, GOLD, 'center', 'middle', '800');
+  text(ctx, 'Score ' + state.score, CANVAS_W / 2, 250, 40, WHITE, 'center', 'middle', '800');
   text(ctx, 'Best — ' + state.best, CANVAS_W / 2, 300, 24, GOLD, 'center', 'middle');
   text(ctx, 'Chain length ' + state.chain.length, CANVAS_W / 2, 350, 20, TEAL, 'center', 'middle');
   let longest = '';
   for (const w of state.chain) if (w.length > longest.length) longest = w;
   text(ctx, 'Longest word ' + longest, CANVAS_W / 2, 390, 20, TEAL, 'center', 'middle');
+  text(ctx, state.chain.slice(-6).join(' → ').toUpperCase(), CANVAS_W / 2, 450, 22, '#7cc4f0', 'center', 'middle', '700');
+  text(ctx, 'Root ' + state.root.join(' ').toUpperCase(), CANVAS_W / 2, 500, 24, ROOTC, 'center', 'middle', '800');
   btn(ctx, BUTTONS.restart);
 }
 
 export function draw(ctx, state, now) {
+  T = now || 0;
   if (state.screen === 'title') title(ctx, state);
   else if (state.screen === 'help') help(ctx, state);
   else if (state.screen === 'play') play(ctx, state);

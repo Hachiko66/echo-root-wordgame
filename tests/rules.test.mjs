@@ -212,5 +212,12 @@ function assertEqual(a, b, msg) {
     assert(!WORDS.has(w), 'QA6 dirty word removed: ' + w);
 }
 
+{
+  // QA7: leftovers removed, 'jack' restored, no insulting hint words
+  for (const w of ['chevy', 'siemens', 'bolivia', 'burke']) assert(!WORDS.has(w), 'QA7 removed: ' + w);
+  assert(WORDS.has('jack'), 'QA7 jack restored');
+  assert(!HINT_PREF.has('stupid') && !HINT_PREF.has('ugly'), 'QA7 HINT_PREF has no insults');
+}
+
 console.log('rules.test.mjs OK (' + failures + ' failure' + (failures === 1 ? '' : 's') + ')');
 process.exit(failures > 0 ? 1 : 0);

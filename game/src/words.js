@@ -117,8 +117,8 @@ const BAD_STEMS = [
 const BLOCKED = new Set((
   'pee peed pees peeing fisting ' +
   'devel comp res gen ser sen rec reg ons ins ids dui tel var pix eng med mem lib dev docs exec ' +
-  'alan ben brad joe jack joseph henry harry timothy carl louis ralph benjamin peter charlie roger martin lewis johnny mike troy gilbert logan carmen morris jake marc nelson spencer colin cole bailey rick kent carter kirk parker burton matt graham ken monte warner murphy collins gibson webster rogers florence victoria geneva marshall savannah franklin ' +
-  'bangkok berlin boston shanghai colorado alaska brazil congo cyprus morocco panama hamburg oxford holland somerset fuji bristol yahoo cisco honda madonna'
+  'alan ben brad joe joseph henry harry timothy carl louis ralph benjamin peter charlie roger martin lewis johnny mike troy gilbert logan carmen morris jake marc nelson spencer colin cole bailey rick kent carter kirk parker burton matt graham ken monte warner murphy collins gibson webster rogers florence victoria geneva marshall savannah franklin ' +
+  'bangkok berlin boston shanghai colorado alaska brazil congo cyprus morocco panama hamburg oxford holland somerset fuji bristol yahoo cisco honda madonna chevy siemens bolivia burke'
 ).split(' '));
 function isInflected(w, stem) {
   if (w === stem) return true;
@@ -1170,7 +1170,6 @@ export const HINT_PREF = new Set([
   'stream',
   'strong',
   'strong',
-  'stupid',
   'summer',
   'sun',
   'sun',
@@ -1197,7 +1196,6 @@ export const HINT_PREF = new Set([
   'tree',
   'turtle',
   'two',
-  'ugly',
   'under',
   'valley',
   'voice',

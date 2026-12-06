@@ -19,18 +19,26 @@ function playOne(state, lock = true) {
 }
 
 function stagePlay(seed) {
-  const state = createWorld(seed);
-  startRound(state);
-  for (let i = 0; i < 3; i++) playOne(state);
-  playOne(state, false); // leave the newest word in pick mode, its +N still rising
-  if (state.pop) state.pop.t = 0.6;
+  // first seed from the shot seed upward whose real game reaches a 4th word with a Root of 3+
+  let state;
+  for (let s = seed; s < seed + 200; s++) {
+    state = createWorld(s);
+    startRound(state);
+    for (let i = 0; i < 3; i++) playOne(state);
+    if (state.root.length >= 3 && playOne(state, false)) break; // newest word left in pick mode
+  }
+  if (state.pop) state.pop.t = 0.6; // its +N still rising
   return state;
 }
 
 function stageOver(seed) {
-  const state = createWorld(seed);
-  startRound(state);
-  for (let i = 0; i < 6 && playOne(state); i++);
+  let state;
+  for (let s = seed; s < seed + 200; s++) { // a seed whose real game goes at least 6 words
+    state = createWorld(s);
+    startRound(state);
+    for (let i = 0; i < 6 && playOne(state); i++);
+    if (state.chain.length >= 7) break;
+  }
   state.timeLeft = 0;
   state.screen = 'over';
   state.best = state.score;
