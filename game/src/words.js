@@ -2,8 +2,7 @@
 // Filtered: length 3–8, /^[a-z]+$/, offensive/sexual/slur terms and archaisms banned.
 // Source: https://raw.githubusercontent.com/first20hours/google-10000-english/master/google-10000-english.txt
 
-export const BANNED = [
-  'aaa',
+export const BANNED = [  'aaa',
   'abc',
   'acm',
   'anal',
@@ -47,6 +46,8 @@ export const BANNED = [
   'puss',
   'pussy',
   'sex',
+  'sexual',
+  'sexy',
   'shalt',
   'shit',
   'shouldst',

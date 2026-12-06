@@ -1,6 +1,6 @@
-[
-  { "name": "1-title.jpg", "query": "?shot=title&seed=7" },
-  { "name": "2-help.jpg", "query": "?shot=help&seed=7" },
-  { "name": "3-play.jpg", "query": "?shot=play&seed=7" },
-  { "name": "4-over.jpg", "query": "?shot=over&seed=7" }
-]
+{
+  "1-title": "title",
+  "2-help": "help",
+  "3-play": "play",
+  "4-over": "over"
+}

@@ -1,27 +1,43 @@
 # ECHO ROOT
 
-Offline canvas word game (1280x720), ECHO ROOT: you choose which letter locks into the Root.
+A lightweight offline word game where each word must start with the last letter of the previous word, and you choose which letter locks into a Root (max 4 letters, oldest drops). Simple controls, fast feedback, and a fun way to test word association.
 
-## Twist
-- Echo: each new word must start with the previous word's last letter (or with `requiredStart` after Skip).
-- Root: after a successful graft, the player chooses which letter of the just-played word locks into a Root list (max 4; oldest drops). Later words must contain every locked Root letter.
+## How to Play
 
-## Controls (Hana R1-R3)
-- Letters A-Z type into the pending word (including S and H — never bind Skip/Hint to letter keys).
-- Enter submits a graft when length >= 3 and valid; then pick mode: click a letter chip, or press that letter key, or Tab cycles highlight only; Enter/click confirms the lock.
-- Skip = `/` or button: costs 8 seconds, does NOT add a word to the chain, sets a new `requiredStart` letter (prefer one with continuations), may drop the oldest Root letter (soften).
-- Hint = `?` or button: fills a short everyday suggestion (from HINT_PREF first).
-- Undo = Ctrl+Z / button: restores prior graft state; must NOT refund Skip's 8s penalty.
-- Reject locks that leave 0 continuations.
+- **Start**: Click **Play** on the title screen.
+- **Word**: Type a word (a–z only). The word must start with the last letter of the previous word.
+- **Lock**: After submitting a word, choose a letter from the word to lock into the Root. The Root holds up to 4 letters; if you add a 5th, the oldest drops.
+- **Skip**: Press `/` to skip. You lose 8 seconds and get a new start letter, but no word is added to the chain.
+- **Hint**: Press `?` to get a hint word from a curated list of everyday words (no stop-words, no junk).
+- **Undo**: Press `Ctrl+Z` to undo. Time left is preserved (no 8‑second refund).
+- **Pick Mode**: After a word is submitted, large letter chips appear. Click or type a letter from the word to lock into the Root. Press `Enter` to confirm.
+- **End**: When time runs out, the game ends showing your score, best, chain length, and longest word. Press **Restart** to play again.
 
-## Constraints
-- 1280x720 logical canvas, letterboxed in the browser.
-- No network at runtime.
+## Controls
 
-## Layout
-- `game/` — static game files (index.html + ES modules).
-- `vendor/` — vendored make.fun library (makefun-game.ts).
-- `main.ts` / `serve.ts` — copy game/ + screenshots/ to MAKEFUN_OUTPUT_DIR and write dossier.json via buildDossier; static server for local play.
-- `shots.json` — the 4 screenshots (1-title, 2-help, 3-play, 4-over) at seed=7.
+- `a–z` → type letter (S and H are normal letters)
+- `Backspace` → delete last letter
+- `Enter` → submit word (type mode) or confirm lock (pick mode)
+- `Tab` → cycle through pick‑mode letters (prevents default behavior)
+- `/` → skip (costs 8 s)
+- `?` → hint (uses HINT_PREF)
+- `Ctrl+Z` → undo
+- `F1` → help
+- `Enter`/`Space` on title → start game
+- `Enter` on over → restart
+- `Esc` on help → back to title
+- Pointer clicks on Play, How to play, Back, Skip, Hint, Undo, Restart, and pick‑mode chips (client‑side hit testing)
 
-Game logic, dictionary (words.js) and rules are implemented in later turns.
+## Run Commands
+
+```bash
+mkdir -p out
+MAKEFUN_OUTPUT_DIR=out node main.ts
+node tests/rules.test.mjs
+```
+
+## Screenshots
+
+Screenshots are generated automatically via `tools/shots.mjs` and saved as PNG files in the `screenshots/` folder. They are verified to be 1280×720 pixels and ≤ 262 KB in size.
+
+```
